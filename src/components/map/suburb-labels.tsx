@@ -31,10 +31,6 @@ export function SuburbLabels(props: SuburbLabelsProps) {
     const { transform, width, height } = props
 
     const candidates = props.suburbs.flatMap((s) => {
-      if (!s.label) {
-        return []
-      }
-
       const value = props.values?.get(s.id)
       const showName = labelVisible(s, transform.k, FONT_SIZE)
 

@@ -1,14 +1,14 @@
-import {
-  type GeoPermissibleObjects,
-  type GeoProjection,
-  geoMercator,
-  geoPath,
-  geoTransform,
-} from "d3-geo"
-
 import type { Bounds } from "@/lib/zoom"
 import type { MapLayers } from "@/types/map-layers"
 import type { LanduseKind, SuburbMapData } from "@/types/suburb"
+
+import {
+  mercator,
+  pathBounds,
+  pathString,
+  type Projection,
+  type Drawable,
+} from "./mercator"
 
 export interface ProjectedSuburb {
   id: string
@@ -17,7 +17,7 @@ export interface ProjectedSuburb {
   bounds: Bounds
   width: number
   height: number
-  label: [number, number] | null
+  label: [number, number]
 }
 
 export interface ProjectedCouncil {
@@ -65,7 +65,7 @@ export interface ProjectedLabel {
 }
 
 export interface ProjectedBase {
-  projection: GeoProjection
+  projection: Projection
   suburbs: ProjectedSuburb[]
   councils: ProjectedCouncil[]
   surrounds: string
@@ -84,36 +84,20 @@ export interface ProjectedLayers {
 // d3's default scale, which fitting multiplies up from.
 const BASE_SCALE = 150
 
-// Runs points straight through the projection maths. The map never crosses
-// the antimeridian and its edges are too short to curve, so d3's clipping and
-// resampling change nothing and only cost time. The paths come out identical.
-function planarPath(projection: GeoProjection) {
-  return geoPath(
-    geoTransform({
-      point(lon: number, lat: number) {
-        const point = projection([lon, lat])
-
-        if (point) {
-          this.stream.point(point[0], point[1])
-        }
-      },
-    }),
-  )
-}
-
-// The same maths as d3's fitSize, measured with the planar path.
+// The same maths as d3's fitSize.
 function fitMercator(
-  object: GeoPermissibleObjects,
+  drawable: Drawable,
   width: number,
   height: number,
-): GeoProjection {
-  const projection = geoMercator().scale(BASE_SCALE).translate([0, 0])
-  const [[x0, y0], [x1, y1]] = planarPath(projection).bounds(object)
+): Projection {
+  const [[x0, y0], [x1, y1]] = pathBounds(drawable, mercator(BASE_SCALE, 0, 0))
   const k = Math.min(width / (x1 - x0), height / (y1 - y0))
 
-  return projection
-    .scale(BASE_SCALE * k)
-    .translate([(width - k * (x1 + x0)) / 2, (height - k * (y1 + y0)) / 2])
+  return mercator(
+    BASE_SCALE * k,
+    (width - k * (x1 + x0)) / 2,
+    (height - k * (y1 + y0)) / 2,
+  )
 }
 
 // Fits the suburbs to the viewport and projects the base map to SVG path
@@ -129,16 +113,14 @@ export function projectBase(
     height,
   )
 
-  const path = planarPath(projection)
-
   const projectedSuburbs = suburbs.map((s) => {
-    const bounds = path.bounds(s)
+    const bounds = pathBounds(s, projection)
     const [[x0, y0], [x1, y1]] = bounds
 
     return {
       id: s.properties.id,
       name: s.properties.name,
-      d: path(s) ?? "",
+      d: pathString(s, projection),
       bounds,
       width: x1 - x0,
       height: y1 - y0,
@@ -151,14 +133,14 @@ export function projectBase(
     suburbs: projectedSuburbs,
     councils: councils.map((c) => ({
       lga: c.properties.lga,
-      d: path(c) ?? "",
-      bounds: path.bounds(c),
+      d: pathString(c, projection),
+      bounds: pathBounds(c, projection),
     })),
-    surrounds: path(surrounds) ?? "",
-    land: path(land) ?? "",
+    surrounds: pathString(surrounds, projection),
+    land: pathString(land, projection),
     landuse: landuse.map((l) => ({
       kind: l.properties.kind,
-      d: path(l) ?? "",
+      d: pathString(l, projection),
     })),
   }
 }
@@ -169,8 +151,6 @@ export function projectLayers(
   { fills, outlines, markers, labels = [], values }: MapLayers,
   { suburbs, projection }: ProjectedBase,
 ): ProjectedLayers {
-  const path = planarPath(projection)
-
   return {
     fills: fills.map((f) => {
       const parts = suburbs
@@ -186,31 +166,21 @@ export function projectLayers(
         parts: f.image ? parts : [],
       }
     }),
-    outlines: outlines.map((o) => ({ key: o.key, d: path(o.feature) ?? "" })),
-    markers: markers.flatMap((m) => {
-      const point = projection(m.coords)
+    outlines: outlines.map((o) => ({
+      key: o.key,
+      d: pathString(o.feature, projection),
+    })),
+    markers: markers.map((m) => {
+      const [x, y] = projection(m.coords)
 
-      return point
-        ? [{ key: m.key, x: point[0], y: point[1], src: m.src, label: m.label }]
-        : []
+      return { key: m.key, x, y, src: m.src, label: m.label }
     }),
-    labels: labels.flatMap((l) => {
-      const point = projection(l.coords)
-      const [x0, y1] = projection(l.bounds[0]) ?? [0, 0]
-      const [x1, y0] = projection(l.bounds[1]) ?? [0, 0]
+    labels: labels.map((l) => {
+      const [x, y] = projection(l.coords)
+      const [x0, y1] = projection(l.bounds[0])
+      const [x1, y0] = projection(l.bounds[1])
 
-      return point
-        ? [
-            {
-              key: l.key,
-              text: l.text,
-              x: point[0],
-              y: point[1],
-              width: x1 - x0,
-              height: y1 - y0,
-            },
-          ]
-        : []
+      return { key: l.key, text: l.text, x, y, width: x1 - x0, height: y1 - y0 }
     }),
     values,
   }
