@@ -1,7 +1,7 @@
 import { vValidator } from "@hono/valibot-validator"
 import { and, eq, isNull } from "drizzle-orm"
 import { Hono } from "hono"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { HTTPException } from "hono/http-exception"
 
 import { getSessionUser, type SessionUser } from "./auth.js"
@@ -22,7 +22,7 @@ const apiColumns = {
   updatedAt: userSuburbs.updatedAt,
 }
 
-const requireUser = createMiddleware<MeEnv>(async (c, next) => {
+const requireUser = defineMiddleware<MeEnv>(async (c, next) => {
   const user = await getSessionUser(c)
 
   if (!user) {

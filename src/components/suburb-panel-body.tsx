@@ -1,13 +1,6 @@
 import ArrowLeftRightIcon from "@lucide/solid/icons/arrow-left-right"
 import XIcon from "@lucide/solid/icons/x"
-import {
-  createSignal,
-  Loading,
-  onCleanup,
-  onSettled,
-  Show,
-  untrack,
-} from "solid-js"
+import { createSignal, Loading, onSettled, Show, untrack } from "solid-js"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { sydneyToday } from "@/lib/dates"
@@ -247,11 +240,12 @@ function NotesField(props: NotesFieldProps) {
   onSettled(() => {
     document.addEventListener("visibilitychange", onVisibilityChange)
 
+    // Returned cleanups may write, unlike onCleanup, so flush from here.
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange)
+      flush()
     }
   })
-  onCleanup(flush)
 
   const status = () => {
     if (dirty() || props.isSaving) {
