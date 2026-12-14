@@ -4,7 +4,7 @@ import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http"
 import { getEnv } from "../env.js"
 import * as schema from "./schema.js"
 
-export type Db = NeonHttpDatabase<typeof schema>
+type Db = NeonHttpDatabase<typeof schema>
 
 let db: Db | undefined
 

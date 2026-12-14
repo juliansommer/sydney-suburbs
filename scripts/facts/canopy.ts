@@ -67,7 +67,7 @@ export function parseSheet(
   })
 }
 
-export interface CanopyRow {
+interface CanopyRow {
   // Hectares of the suburb inside the urban area.
   areaHa: number
   // Share of that area under canopy, from 0 to 1.

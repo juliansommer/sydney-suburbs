@@ -28,7 +28,7 @@ export const EXPORT_PALETTE = {
 
 export type Framing = "regions" | "all"
 
-export interface ExportOptions {
+interface ExportOptions {
   framing: Framing
   suburbNames: boolean
   // A data: URL of the font, embedded since an SVG image can't fetch one.
@@ -138,7 +138,7 @@ function textWidth(text: string, size: number): number {
   return text.length * CHAR_WIDTH * size
 }
 
-export interface ExportSvg {
+interface ExportSvg {
   svg: string
   width: number
   height: number

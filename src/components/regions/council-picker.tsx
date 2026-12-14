@@ -21,7 +21,7 @@ interface CouncilPickerProps {
   onPick: (suburbIds: string[]) => void
 }
 
-export function councilsOf(suburbs: readonly SuburbProperties[]): Council[] {
+function councilsOf(suburbs: readonly SuburbProperties[]): Council[] {
   const byLga = new Map<string, string[]>()
 
   for (const s of suburbs) {

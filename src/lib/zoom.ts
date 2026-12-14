@@ -1,6 +1,6 @@
 export type Bounds = [[number, number], [number, number]]
 
-export interface ZoomTarget {
+interface ZoomTarget {
   x: number
   y: number
   k: number
@@ -8,8 +8,8 @@ export interface ZoomTarget {
 
 // Tiny inner-city suburbs would otherwise fill the screen at 40x, and big
 // rural ones would barely zoom at all.
-export const MIN_FOCUS_ZOOM = 2
-export const MAX_FOCUS_ZOOM = 12
+const MIN_FOCUS_ZOOM = 2
+const MAX_FOCUS_ZOOM = 12
 const PADDING = 48
 
 // The viewport's right and bottom edges hidden under a panel, in pixels.

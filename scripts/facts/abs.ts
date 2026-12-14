@@ -121,7 +121,7 @@ function publicHousingShare(
   return Math.round(share * ONE_DECIMAL) / ONE_DECIMAL
 }
 
-export interface CensusRows {
+interface CensusRows {
   g01: Row<(typeof G01_FIELDS)[number]>
   g02?: Row<(typeof G02_FIELDS)[number]>
   g09?: Row<CountryColumn>

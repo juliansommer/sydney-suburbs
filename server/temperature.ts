@@ -14,7 +14,7 @@ const MAX_AGE_MS = 60 * 60 * 1000
 const CACHE_MS = 10 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
-export interface StationReading {
+interface StationReading {
   name: string
   lat: number
   lon: number

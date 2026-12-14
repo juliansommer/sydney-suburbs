@@ -35,7 +35,7 @@ const WHOLE_INTEREST: ReadonlySet<string> = new Set(["", "0"])
 export const MIN_PRICE = 300_000
 
 // Below this a single sale moves the median too far to compare.
-export const MIN_SALES = 5
+const MIN_SALES = 5
 
 const PERIOD_MONTHS = 12
 
@@ -208,7 +208,7 @@ function inPeriod(settlementDate: string, { from, to }: Period): boolean {
   return month >= from && month <= to
 }
 
-export interface LocalityPrice {
+interface LocalityPrice {
   median: number
   sales: number
   // Median of each sale's price over its land area, or null when too few
@@ -311,7 +311,7 @@ export function missingWeeks(
   return gaps
 }
 
-export interface SalesFiles {
+interface SalesFiles {
   sales: Sale[]
   // The days the files were written, from their "A" header records.
   fileDays: Set<string>

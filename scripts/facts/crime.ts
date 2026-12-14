@@ -9,7 +9,7 @@ import { download } from "../download.ts"
 import { BOCSAR } from "../source.ts"
 
 // BOCSAR offence categories counted as violent.
-export const VIOLENT_CATEGORIES: ReadonlySet<string> = new Set([
+const VIOLENT_CATEGORIES: ReadonlySet<string> = new Set([
   "Homicide",
   "Assault",
   "Sexual offences",
@@ -21,7 +21,7 @@ const RECENT_MONTHS = 12
 const PER_PEOPLE = 100_000
 
 // Below this a single incident swings the rate too far to compare.
-export const MIN_POPULATION = 500
+const MIN_POPULATION = 500
 
 // Every cell is quoted, and subcategories can hold commas, so rows split on
 // the quotes between cells rather than on bare commas.

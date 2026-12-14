@@ -1,6 +1,6 @@
-export const SEARCH_LIMIT = 8
+const SEARCH_LIMIT = 8
 
-export interface SearchEntry<T> {
+interface SearchEntry<T> {
   item: T
   // Lowercase, unaccented, words split on spaces and hyphens.
   words: string

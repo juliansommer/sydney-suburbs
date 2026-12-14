@@ -15,7 +15,7 @@ import type { SuburbMapData, SuburbProperties } from "@/types/suburb"
 const EARTH_RADIUS_KM = 6371
 
 // Pieces of a territory smaller than this get no logo of their own.
-export const MIN_LOGO_AREA_KM2 = 20
+const MIN_LOGO_AREA_KM2 = 20
 
 // The centre of the piece, or for a curved piece whose centre falls outside
 // it, the label point of its suburb nearest that centre.

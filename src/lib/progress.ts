@@ -1,4 +1,4 @@
-export interface CouncilProgress {
+interface CouncilProgress {
   lga: string
   visited: number
   total: number

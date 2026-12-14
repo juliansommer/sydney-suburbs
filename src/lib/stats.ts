@@ -140,7 +140,7 @@ export const DETAIL_STATS: readonly StatKey[] = [
 ]
 
 // Area is left off, since its heatmap only shows suburb size.
-export const FACT_HEATMAP_STATS = [
+const FACT_HEATMAP_STATS = [
   "medianHousePrice",
   "landPricePerM2",
   "medianHouseholdIncome",

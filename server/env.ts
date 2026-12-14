@@ -17,7 +17,7 @@ const envSchema = object({
   GITHUB_CLIENT_SECRET: pipe(string(), minLength(1)),
 })
 
-export type Env = InferOutput<typeof envSchema>
+type Env = InferOutput<typeof envSchema>
 
 let parsed: Env | undefined
 

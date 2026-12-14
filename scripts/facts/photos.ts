@@ -15,7 +15,7 @@ const QUALITY = 75
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 const HASH_LENGTH = 8
 
-export interface ProcessedPhoto {
+interface ProcessedPhoto {
   pathname: string
   body: Buffer
   width: number
@@ -24,13 +24,13 @@ export interface ProcessedPhoto {
 
 // The name includes a hash of the contents, so a changed photo gets a new
 // URL and a cached copy can never go stale.
-export function photoPathname(id: string, body: Uint8Array): string {
+function photoPathname(id: string, body: Uint8Array): string {
   const hash = createHash("sha256").update(body).digest("hex")
 
   return `${PREFIX}${id}-${hash.slice(0, HASH_LENGTH)}.webp`
 }
 
-export async function processPhoto(
+async function processPhoto(
   id: string,
   original: Uint8Array,
 ): Promise<ProcessedPhoto> {
@@ -77,7 +77,7 @@ interface UploadOptions extends CacheOptions {
   prune: boolean
 }
 
-export interface UploadResult {
+interface UploadResult {
   photos: Map<string, SuburbPhoto>
   uploaded: number
   failed: string[]

@@ -85,7 +85,7 @@ export function labelVisible(
   return tierShown || labelFits(suburb, k, suburb.name, fontSize)
 }
 
-export interface LabelCandidate extends Box {
+interface LabelCandidate extends Box {
   name: string
   x: number
   y: number
