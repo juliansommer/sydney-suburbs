@@ -29,7 +29,7 @@ import {
 } from "valibot"
 
 import { absCacheDir as cacheDir, download, root } from "./download.ts"
-import { topoPath } from "./map-suburbs.ts"
+import { addOutlines, topoPath } from "./map-suburbs.ts"
 import { boundaryUrl, SOURCE } from "./source.ts"
 
 // Rivers (watercourse areas) and any other water body over 2 ha, fetched
@@ -375,9 +375,10 @@ async function writeTopoJson(
     },
   )
 
-  await writeFile(topoPath, topo)
+  const withOutlines = addOutlines(topo)
+  await writeFile(topoPath, withOutlines)
 
-  return gzipSync(topo).length
+  return gzipSync(withOutlines).length
 }
 
 function quote(s: string) {

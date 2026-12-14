@@ -30,6 +30,9 @@ export type MapTopology = Topology<{
   suburbs: GeometryCollection<SuburbProperties>
   surrounds: GeometryCollection
   landuse: GeometryCollection<{ kind: LanduseKind }>
+  // Every suburb merged, and each council's suburbs merged.
+  land: GeometryCollection
+  councils: GeometryCollection<{ lga: string }>
 }>
 
 // Merges the suburbs sharing a key, so shared borders drop out of each
@@ -74,11 +77,11 @@ function hasArea<P>(
 }
 
 function councilOutlines(topology: MapTopology): Council[] {
-  return [...mergeSuburbs(topology, (s) => s.lga)].map(([lga, geometry]) => ({
-    type: "Feature",
-    geometry,
-    properties: { lga },
-  }))
+  return feature(topology, topology.objects.councils).features.flatMap((f) =>
+    f.geometry.type === "MultiPolygon"
+      ? [{ type: "Feature", geometry: f.geometry, properties: f.properties }]
+      : [],
+  )
 }
 
 export function toSuburbMap(topology: MapTopology): SuburbMapData {
@@ -105,12 +108,14 @@ export function toSuburbMap(topology: MapTopology): SuburbMapData {
     properties: {},
   }
 
+  const merged = feature(topology, objects.land).features[0]?.geometry
+
   const land: Land = {
     type: "Feature",
-    geometry: mergeSuburbs(topology, () => "land").get("land") ?? {
-      type: "MultiPolygon",
-      coordinates: [],
-    },
+    geometry:
+      merged?.type === "MultiPolygon"
+        ? merged
+        : { type: "MultiPolygon", coordinates: [] },
     properties: {},
   }
 
