@@ -71,6 +71,20 @@ export const suburbsTopology: MapTopology = {
         { type: "Polygon", arcs: [[4]], properties: { kind: "parkland" } },
       ],
     },
+    land: {
+      type: "GeometryCollection",
+      geometries: [{ type: "MultiPolygon", arcs: [[[0]], [[1]], [[2]]] }],
+    },
+    councils: {
+      type: "GeometryCollection",
+      geometries: [
+        {
+          type: "MultiPolygon",
+          arcs: [[[0]], [[1]], [[2]]],
+          properties: { lga: "Sydney" },
+        },
+      ],
+    },
   },
 }
 
