@@ -1,5 +1,6 @@
 import { type SearchParams, useSearchParams } from "@solidjs/router"
 import {
+  createEffect,
   createMemo,
   createSignal,
   Errored,
@@ -41,6 +42,10 @@ import { createMySuburbs, MySuburbsContext } from "@/queries/my-suburbs"
 import { getNrlLayers } from "@/queries/nrl-layers"
 import { getSuburbFacts } from "@/queries/suburb-facts"
 import { getSuburbsTopo } from "@/queries/suburbs-topo"
+import {
+  getTemperatureHeatmap,
+  TEMPERATURE_REFRESH_MS,
+} from "@/queries/temperature"
 import type { MapLayers } from "@/types/map-layers"
 import type { SuburbMapData, SuburbProperties } from "@/types/suburb"
 
@@ -276,11 +281,41 @@ function MapView(props: MapViewProps) {
   const [hover, setHover] = createSignal<SuburbHover | null>(null)
   const regionOf = createMemo(() => regionBySuburb(custom.map()))
 
+  const live = () => mode() === "heatmap" && stat() === "temperature"
+  const [readingsAge, setReadingsAge] = createSignal(0)
+
+  // Live readings refetch while they're on screen.
+  createEffect(live, (on) => (on ? refreshReadings() : undefined))
+
+  // Returns the cleanup that stops the refreshes.
+  function refreshReadings() {
+    const timer = setInterval(() => {
+      setReadingsAge((n) => n + 1)
+    }, TEMPERATURE_REFRESH_MS)
+
+    return () => {
+      clearInterval(timer)
+    }
+  }
+
   // Only the current mode's layers load, and the map keeps what it has until
   // they're ready.
   const heatmap = createMemo(
-    (): Promise<Heatmap | undefined> | undefined =>
-      mode() === "heatmap" ? unlessFailed(getHeatmap(stat())) : undefined,
+    (): Promise<Heatmap | undefined> | undefined => {
+      if (mode() !== "heatmap") {
+        return undefined
+      }
+
+      const current = stat()
+
+      if (current === "temperature") {
+        readingsAge()
+
+        return unlessFailed(getTemperatureHeatmap(props.suburbs))
+      }
+
+      return unlessFailed(getHeatmap(current))
+    },
     { loadingValue: undefined },
   )
 

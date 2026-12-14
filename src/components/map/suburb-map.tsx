@@ -371,6 +371,7 @@ function ZoomableMap(props: ZoomableMapProps) {
           markers={layers().markers}
           suburbs={props.projected.suburbs}
           transform={transform()}
+          values={layers().values}
           width={props.width}
         />
       </svg>
@@ -479,6 +480,7 @@ interface ScreenLayerProps {
   suburbs: ProjectedSuburb[]
   markers: ProjectedMarker[]
   labels: ProjectedLabel[]
+  values?: ReadonlyMap<string, string>
   width: number
   height: number
 }
@@ -523,6 +525,7 @@ function ScreenLayer(props: ScreenLayerProps) {
         obstacles={obstacles()}
         suburbs={props.suburbs}
         transform={props.transform}
+        values={props.values}
         width={props.width}
       />
       <Markers markers={placedMarkers()} size={markerSize()} />

@@ -40,4 +40,6 @@ export interface MapLayers {
   markers: MapMarker[]
   // Area names, drawn over the suburb names, which dim to let them read.
   labels?: MapLabel[]
+  // A short figure shown under each suburb's name, e.g. "31°", by suburb id.
+  values?: ReadonlyMap<string, string>
 }

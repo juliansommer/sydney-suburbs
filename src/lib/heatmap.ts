@@ -1,4 +1,4 @@
-import { HEATMAP_BREAKS, type HeatmapStat } from "@/lib/stats"
+import { type FactHeatmapStat, HEATMAP_BREAKS } from "@/lib/stats"
 import type { MapLayers } from "@/types/map-layers"
 import type { SuburbFactsFile } from "@/types/suburb-facts"
 
@@ -31,7 +31,7 @@ const GREEN_LEVELS: readonly HeatLevel[] = [
   { fill: "fill-canopy-8", swatch: "bg-canopy-8" },
 ]
 
-const PALETTES: Partial<Record<HeatmapStat, readonly HeatLevel[]>> = {
+const PALETTES: Partial<Record<FactHeatmapStat, readonly HeatLevel[]>> = {
   treeCanopy: GREEN_LEVELS,
 }
 
@@ -52,6 +52,8 @@ export interface Heatmap {
   // Lowest values first.
   buckets: HeatBucket[]
   hasNoData: boolean
+  // Replaces the stat's usual source line in the key.
+  source?: string
 }
 
 // The number of edges at or below `value`, so a value on an edge goes up.
@@ -73,15 +75,28 @@ function levelFor(
 
 // Fills each suburb by its bucket for `stat`, and suburbs with no figure in
 // grey. The facts file covers every suburb on the map.
-export function heatmap(stat: HeatmapStat, facts: SuburbFactsFile): Heatmap {
-  const breaks = HEATMAP_BREAKS[stat]
+export function heatmap(
+  stat: FactHeatmapStat,
+  facts: SuburbFactsFile,
+): Heatmap {
+  return heatmapOf(
+    Object.entries(facts).map(([id, { stats }]) => [id, stats[stat]]),
+    HEATMAP_BREAKS[stat],
+    PALETTES[stat] ?? RED_LEVELS,
+  )
+}
+
+// Fills each suburb by the bucket its value falls in, and null in grey.
+export function heatmapOf(
+  values: Iterable<[string, number | null | undefined]>,
+  breaks: readonly number[],
+  palette: readonly HeatLevel[] = RED_LEVELS,
+): Heatmap {
   const count = breaks.length + 1
   const members = Array.from({ length: count }, () => new Set<string>())
   const noData = new Set<string>()
 
-  for (const [id, { stats }] of Object.entries(facts)) {
-    const value = stats[stat]
-
+  for (const [id, value] of values) {
     if (value === null || value === undefined) {
       noData.add(id)
     } else {
@@ -89,7 +104,6 @@ export function heatmap(stat: HeatmapStat, facts: SuburbFactsFile): Heatmap {
     }
   }
 
-  const palette = PALETTES[stat] ?? RED_LEVELS
   const levels = members.map((_, i) => levelFor(i, count, palette))
 
   return {

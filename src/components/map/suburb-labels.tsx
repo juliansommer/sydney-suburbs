@@ -1,7 +1,7 @@
 import type { ZoomTransform } from "d3-zoom"
 import { createMemo, For } from "solid-js"
 
-import { labelVisible, placeLabels, type Rect } from "@/lib/labels"
+import { labelFits, labelVisible, placeLabels, type Rect } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 import type { ProjectedSuburb } from "./project"
@@ -18,6 +18,9 @@ interface SuburbLabelsProps {
   obstacles?: readonly Rect[]
   // Faded, so names drawn over them win.
   dimmed?: boolean
+  // A figure under each name, by suburb id. One that fits where its name
+  // doesn't shows on its own.
+  values?: ReadonlyMap<string, string>
 }
 
 // Drawn in screen space, outside the zoomed group, so text is never scaled
@@ -28,17 +31,45 @@ export function SuburbLabels(props: SuburbLabelsProps) {
     const { transform, width, height } = props
 
     const candidates = props.suburbs.flatMap((s) => {
-      if (!s.label || !labelVisible(s, transform.k, FONT_SIZE)) {
+      if (!s.label) {
+        return []
+      }
+
+      const value = props.values?.get(s.id)
+      const showName = labelVisible(s, transform.k, FONT_SIZE)
+
+      const showValue =
+        value !== undefined &&
+        (showName || labelFits(s, transform.k, value, FONT_SIZE))
+
+      if (!showName && !showValue) {
         return []
       }
 
       const [x, y] = transform.apply(s.label)
       const offScreen = x < 0 || x > width || y < 0 || y > height
 
-      return offScreen ? [] : [{ ...s, x, y }]
+      if (offScreen) {
+        return []
+      }
+
+      // The name sizes the label, or the figure when it shows alone.
+      return [
+        {
+          ...s,
+          x,
+          y,
+          name: showName ? s.name : (value ?? ""),
+          title: showName ? s.name : undefined,
+          value: showValue ? value : undefined,
+          lines: showName && showValue ? 2 : 1,
+        },
+      ]
     })
 
-    return placeLabels(candidates, FONT_SIZE, props.obstacles)
+    return placeLabels(candidates, FONT_SIZE, props.obstacles).flatMap(
+      textLines,
+    )
   })
 
   return (
@@ -53,14 +84,48 @@ export function SuburbLabels(props: SuburbLabelsProps) {
       stroke-width={HALO_WIDTH}
       text-anchor="middle"
     >
-      {/* Keyed by suburb, so a zoom frame moves existing labels. */}
-      <For each={placed()} keyed={(c) => c.id}>
-        {(c) => (
-          <text x={c().x} y={c().y}>
-            {c().name}
+      {/* Keyed by line, so a zoom frame only moves existing text. */}
+      <For each={placed()} keyed={(l) => l.key}>
+        {(l) => (
+          <text font-weight={l().bold ? 600 : undefined} x={l().x} y={l().y}>
+            {l().text}
           </text>
         )}
       </For>
     </g>
   )
+}
+
+interface TextLine {
+  key: string
+  text: string
+  x: number
+  y: number
+  bold: boolean
+}
+
+interface PlacedLabel {
+  id: string
+  x: number
+  y: number
+  title: string | undefined
+  value: string | undefined
+}
+
+// One plain text element per line keeps hundreds of labels cheap to move.
+function textLines({ id, x, y, title, value }: PlacedLabel): TextLine[] {
+  if (title === undefined) {
+    return value === undefined
+      ? []
+      : [{ key: `${id}-value`, text: value, x, y, bold: true }]
+  }
+
+  if (value === undefined) {
+    return [{ key: `${id}-name`, text: title, x, y, bold: false }]
+  }
+
+  return [
+    { key: `${id}-name`, text: title, x, y: y - FONT_SIZE / 2, bold: false },
+    { key: `${id}-value`, text: value, x, y: y + FONT_SIZE / 2, bold: true },
+  ]
 }

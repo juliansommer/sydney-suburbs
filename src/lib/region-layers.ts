@@ -132,7 +132,7 @@ export function regionLayers(
   map: RegionMap,
   { topology }: SuburbMapData,
 ): MapLayers {
-  const layers: Required<MapLayers> = {
+  const layers: Required<Omit<MapLayers, "values">> = {
     fills: [],
     outlines: [],
     markers: [],

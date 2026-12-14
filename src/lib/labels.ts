@@ -89,6 +89,8 @@ export interface LabelCandidate extends Box {
   name: string
   x: number
   y: number
+  // Lines of text stacked at the point. One unless given.
+  lines?: number
 }
 
 function byPriority(a: LabelCandidate, b: LabelCandidate): number {
@@ -120,7 +122,7 @@ export function placeLabels<T extends LabelCandidate>(
 
   return candidates.toSorted(byPriority).filter((c) => {
     const halfWidth = (c.name.length * CHAR_WIDTH * fontSize + LABEL_GAP) / 2
-    const halfHeight = (fontSize + LABEL_GAP) / 2
+    const halfHeight = ((c.lines ?? 1) * fontSize + LABEL_GAP) / 2
 
     const box = {
       x0: c.x - halfWidth,

@@ -78,6 +78,7 @@ export interface ProjectedLayers {
   outlines: ProjectedOutline[]
   markers: ProjectedMarker[]
   labels: ProjectedLabel[]
+  values?: ReadonlyMap<string, string>
 }
 
 // d3's default scale, which fitting multiplies up from.
@@ -165,7 +166,7 @@ export function projectBase(
 // Separate from the base so changing layers skips re-projecting every
 // suburb. Fills reuse the projected suburb paths.
 export function projectLayers(
-  { fills, outlines, markers, labels = [] }: MapLayers,
+  { fills, outlines, markers, labels = [], values }: MapLayers,
   { suburbs, projection }: ProjectedBase,
 ): ProjectedLayers {
   const path = planarPath(projection)
@@ -211,5 +212,6 @@ export function projectLayers(
           ]
         : []
     }),
+    values,
   }
 }

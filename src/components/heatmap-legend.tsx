@@ -2,10 +2,10 @@ import { createUniqueId, For, Show } from "solid-js"
 
 import { type HeatBucket, type Heatmap, NO_DATA } from "@/lib/heatmap"
 import {
+  HEATMAP_INFO,
   HEATMAP_STATS,
   type HeatmapStat,
   type StatInfo,
-  STATS,
 } from "@/lib/stats"
 import { cn } from "@/lib/utils"
 
@@ -19,7 +19,7 @@ interface HeatmapLegendProps {
 // The stat picker and a key of each colour's range, highest at the top.
 export function HeatmapLegend(props: HeatmapLegendProps) {
   const selectId = createUniqueId()
-  const info = () => STATS[props.stat]
+  const info = () => HEATMAP_INFO[props.stat]
 
   return (
     <div class="flex w-full flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground shadow-lg md:w-64">
@@ -41,7 +41,7 @@ export function HeatmapLegend(props: HeatmapLegendProps) {
         value={props.stat}
       >
         <For each={HEATMAP_STATS}>
-          {(s) => <option value={s}>{STATS[s].label}</option>}
+          {(s) => <option value={s}>{HEATMAP_INFO[s].label}</option>}
         </For>
       </select>
       <ul
@@ -67,7 +67,9 @@ export function HeatmapLegend(props: HeatmapLegendProps) {
           </li>
         </Show>
       </ul>
-      <p class="text-xs text-muted-foreground">{info().source}</p>
+      <p class="text-xs text-muted-foreground">
+        {props.heatmap?.source ?? info().source}
+      </p>
     </div>
   )
 }

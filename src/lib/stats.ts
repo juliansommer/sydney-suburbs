@@ -140,7 +140,7 @@ export const DETAIL_STATS: readonly StatKey[] = [
 ]
 
 // Area is left off, since its heatmap only shows suburb size.
-export const HEATMAP_STATS = [
+export const FACT_HEATMAP_STATS = [
   "medianHousePrice",
   "landPricePerM2",
   "medianHouseholdIncome",
@@ -153,11 +153,26 @@ export const HEATMAP_STATS = [
   "bornOverseas",
 ] as const satisfies readonly StatKey[]
 
+export type FactHeatmapStat = (typeof FACT_HEATMAP_STATS)[number]
+
+// Live weather, fetched rather than read from the facts file.
+export const HEATMAP_STATS = [...FACT_HEATMAP_STATS, "temperature"] as const
+
 export type HeatmapStat = (typeof HEATMAP_STATS)[number]
+
+export const HEATMAP_INFO: Record<HeatmapStat, StatInfo> = {
+  ...STATS,
+  temperature: stat(
+    "Temperature",
+    (value) => String(Math.round(value)),
+    "°C",
+    "Bureau of Meteorology",
+  ),
+}
 
 // Edges between the heatmap's colours, lowest first. Fixed round numbers keep
 // the key readable and the same from one rebuild to the next.
-export const HEATMAP_BREAKS: Record<HeatmapStat, readonly number[]> = {
+export const HEATMAP_BREAKS: Record<FactHeatmapStat, readonly number[]> = {
   medianHousePrice: [
     1_000_000, 1_250_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 4_000_000,
   ],
@@ -182,6 +197,6 @@ export type Overlay = HeatmapStat | "birthplace"
 
 export const DEFAULT_HEATMAP_STAT: HeatmapStat = "medianHouseholdIncome"
 
-export function isHeatmapStat(key: StatKey): key is HeatmapStat {
-  return HEATMAP_STATS.some((s) => s === key)
+export function isHeatmapStat(key: StatKey): key is FactHeatmapStat {
+  return FACT_HEATMAP_STATS.some((s) => s === key)
 }
