@@ -1,5 +1,10 @@
 // Rough average glyph width of the UI font, as a fraction of font size.
-export const CHAR_WIDTH = 0.55
+const CHAR_WIDTH = 0.55
+
+// Estimated width of `text` at `fontSize` pixels.
+export function textWidth(text: string, fontSize: number): number {
+  return text.length * CHAR_WIDTH * fontSize
+}
 
 // Breathing room kept between neighbouring labels, in screen pixels.
 const LABEL_GAP = 4
@@ -67,8 +72,7 @@ const TIER_BY_NAME = new Map<string, number>(
 // tall enough to hold the text at `fontSize` screen pixels.
 export function labelFits(box: Box, k: number, name: string, fontSize: number) {
   return (
-    box.width * k >= name.length * CHAR_WIDTH * fontSize &&
-    box.height * k >= fontSize
+    box.width * k >= textWidth(name, fontSize) && box.height * k >= fontSize
   )
 }
 
@@ -121,7 +125,7 @@ export function placeLabels<T extends LabelCandidate>(
   const placed: Rect[] = [...obstacles]
 
   return candidates.toSorted(byPriority).filter((c) => {
-    const halfWidth = (c.name.length * CHAR_WIDTH * fontSize + LABEL_GAP) / 2
+    const halfWidth = (textWidth(c.name, fontSize) + LABEL_GAP) / 2
     const halfHeight = ((c.lines ?? 1) * fontSize + LABEL_GAP) / 2
 
     const box = {

@@ -21,7 +21,7 @@ import {
 } from "solid-js"
 
 import { useElementSize } from "@/hooks/use-element-size"
-import { CHAR_WIDTH, labelFits, placeLabels, type Rect } from "@/lib/labels"
+import { labelFits, placeLabels, type Rect, textWidth } from "@/lib/labels"
 import { type Bounds, type Covered, fitBounds, unionBounds } from "@/lib/zoom"
 import type { MapLayers } from "@/types/map-layers"
 import type { LanduseKind, SuburbMapData } from "@/types/suburb"
@@ -497,16 +497,14 @@ function ScreenLayer(props: ScreenLayerProps) {
   const placedAreas = createMemo(() => {
     const { transform, width, height } = props
 
-    const candidates = props.labels.flatMap((l) => {
-      if (!labelFits(l, transform.k, l.text, AREA_LABEL_SIZE)) {
-        return []
-      }
+    const fitting = props.labels.filter((l) =>
+      labelFits(l, transform.k, l.text, AREA_LABEL_SIZE),
+    )
 
-      const [x, y] = transform.apply([l.x, l.y])
-      const offScreen = x < 0 || x > width || y < 0 || y > height
-
-      return offScreen ? [] : [{ ...l, name: l.text, x, y }]
-    })
+    const candidates = onScreen(fitting, transform, width, height).map((l) => ({
+      ...l,
+      name: l.text,
+    }))
 
     return placeLabels(candidates, AREA_LABEL_SIZE)
   })
@@ -692,14 +690,14 @@ function Outline(props: OutlineProps): JSX.Element {
   )
 }
 
-// Moves markers into screen space, dropping any that fall off screen.
-function onScreen(
-  markers: ProjectedMarker[],
+// Moves points into screen space, dropping any that fall off screen.
+function onScreen<T extends { x: number; y: number }>(
+  points: T[],
   transform: ZoomTransform,
   width: number,
   height: number,
-): ProjectedMarker[] {
-  return markers.flatMap((m) => {
+): T[] {
+  return points.flatMap((m) => {
     const [x, y] = transform.apply([m.x, m.y])
     const offScreen = x < 0 || x > width || y < 0 || y > height
 
@@ -714,7 +712,7 @@ function markerRect({ x, y }: ProjectedMarker, size: number): Rect {
 }
 
 function labelRect({ x, y, text }: ProjectedLabel, fontSize: number): Rect {
-  const halfWidth = (text.length * CHAR_WIDTH * fontSize) / 2
+  const halfWidth = textWidth(text, fontSize) / 2
   const halfHeight = fontSize / 2
 
   return {

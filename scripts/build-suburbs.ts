@@ -29,6 +29,7 @@ import {
 } from "valibot"
 
 import { absCacheDir as cacheDir, download, root } from "./download.ts"
+import { topoPath } from "./map-suburbs.ts"
 import { boundaryUrl, SOURCE } from "./source.ts"
 
 // Rivers (watercourse areas) and any other water body over 2 ha, fetched
@@ -156,7 +157,6 @@ const MAX_GZIP_BYTES = 400 * 1024
 // The seed inserts in chunks to keep each statement a manageable size.
 const SEED_CHUNK = 200
 
-const topoPath = `${root}public/sydney-suburbs.topo.json`
 const migrationsDir = `${root}drizzle/migrations/`
 
 const point = tuple([number(), number()])
@@ -194,10 +194,26 @@ type Suburb = InferOutput<
   typeof suburbCollection
 >["features"][number]["properties"]
 
+// Runs mapshaper `commands` and returns the `output` file they write.
+async function runCommands(
+  commands: string[],
+  output: string,
+  input?: Record<string, string>,
+) {
+  const out = await geo.applyCommands(commands.join(" "), input)
+  const file = out[output]
+
+  if (file === undefined) {
+    throw new Error(`mapshaper produced no ${output}`)
+  }
+
+  return file
+}
+
 async function buildGeoJson() {
   const f = SOURCE.fields
 
-  const out = await geo.applyCommands(
+  const suburbs = await runCommands(
     [
       `-i "${cacheDir}${SOURCE.gccsa}" name=gcc`,
       `-filter '${f.gccsa} === "${SOURCE.greaterSydney}"'`,
@@ -224,10 +240,11 @@ async function buildGeoJson() {
       "-filter-fields id,name,lga",
       `-simplify visvalingam weighted interval=${SIMPLIFY_METRES} keep-shapes`,
       "-o suburbs.json format=geojson precision=0.00001",
-    ].join(" "),
+    ],
+    "suburbs.json",
   )
 
-  return parse(suburbCollection, JSON.parse(out["suburbs.json"] ?? "null"))
+  return parse(suburbCollection, JSON.parse(suburbs))
 }
 
 // Parks as fresh shapes. Mesh blocks import with national topology, which
@@ -235,7 +252,7 @@ async function buildGeoJson() {
 async function extractParks() {
   const f = SOURCE.fields
 
-  const out = await geo.applyCommands(
+  return await runCommands(
     [
       `-i "${cacheDir}${SOURCE.mb}"`,
       `-filter '${f.gccsa} === "${SOURCE.greaterSydney}" && ${f.mbCategory} === "Parkland"'`,
@@ -243,22 +260,15 @@ async function extractParks() {
       "-explode",
       `-filter 'this.area > ${PARK_MIN_AREA}'`,
       "-o parks.json format=geojson",
-    ].join(" "),
+    ],
+    "parks.json",
   )
-
-  const parks = out["parks.json"]
-
-  if (parks === undefined) {
-    throw new Error("mapshaper produced no parks")
-  }
-
-  return parks
 }
 
 // Parks and water, clipped to the simplified suburbs so they never spill past
 // a coastline that simplification has moved. Water goes last to draw on top.
 async function buildLanduse(suburbsJson: string) {
-  const out = await geo.applyCommands(
+  return await runCommands(
     [
       "-i suburbs.json name=suburbs",
       "-i parks.json name=parkland",
@@ -276,17 +286,10 @@ async function buildLanduse(suburbsJson: string) {
       "-merge-layers target=parkland,water name=landuse force",
       "-filter-fields kind",
       "-o landuse.json format=geojson precision=0.00001",
-    ].join(" "),
+    ],
+    "landuse.json",
     { "suburbs.json": suburbsJson, "parks.json": await extractParks() },
   )
-
-  const landuse = out["landuse.json"]
-
-  if (landuse === undefined) {
-    throw new Error("mapshaper produced no land use")
-  }
-
-  return landuse
 }
 
 // All land in the box as one shape. Large water bodies aren't in any
@@ -295,7 +298,7 @@ async function buildLanduse(suburbsJson: string) {
 async function buildSurrounds(mappedIds: string[]) {
   const f = SOURCE.fields
 
-  const out = await geo.applyCommands(
+  return await runCommands(
     [
       `-i "${cacheDir}${SOURCE.sal}"`,
       `-clip bbox=${SURROUNDS_BBOX.join(",")}`,
@@ -303,16 +306,9 @@ async function buildSurrounds(mappedIds: string[]) {
       `-simplify visvalingam weighted variable interval='mapped ? ${SIMPLIFY_METRES} : ${SURROUNDS_SIMPLIFY_METRES}' keep-shapes`,
       "-dissolve",
       "-o surrounds.json format=geojson precision=0.00001",
-    ].join(" "),
+    ],
+    "surrounds.json",
   )
-
-  const surrounds = out["surrounds.json"]
-
-  if (surrounds === undefined) {
-    throw new Error("mapshaper produced no surrounds")
-  }
-
-  return surrounds
 }
 
 // Label point: the pole of inaccessibility of the largest polygon, so the
@@ -365,20 +361,19 @@ async function writeTopoJson(
   surroundsJson: string,
   landuseJson: string,
 ) {
-  const out = await geo.applyCommands(
-    "-i suburbs.json surrounds.json landuse.json combine-files -rename-layers suburbs,surrounds,landuse -o out.json format=topojson quantization=100000",
+  const topo = await runCommands(
+    [
+      "-i suburbs.json surrounds.json landuse.json combine-files",
+      "-rename-layers suburbs,surrounds,landuse",
+      "-o out.json format=topojson quantization=100000",
+    ],
+    "out.json",
     {
       "suburbs.json": suburbsJson,
       "surrounds.json": surroundsJson,
       "landuse.json": landuseJson,
     },
   )
-
-  const topo = out["out.json"]
-
-  if (topo === undefined) {
-    throw new Error("mapshaper produced no TopoJSON")
-  }
 
   await writeFile(topoPath, topo)
 

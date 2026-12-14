@@ -23,6 +23,9 @@ export function resolveTitles(
   )
 }
 
+// The API takes at most 50 titles per request.
+export const TITLES_PER_REQUEST = 50
+
 export function chunk<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = []
 

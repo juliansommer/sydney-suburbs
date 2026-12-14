@@ -15,7 +15,13 @@ import {
 } from "valibot"
 
 import { type CacheOptions, fetchJson, root } from "../download.ts"
-import { chunk, resolveTitles, titleMappings } from "./titles.ts"
+import { stripSalPrefix } from "./abs.ts"
+import {
+  chunk,
+  resolveTitles,
+  titleMappings,
+  TITLES_PER_REQUEST,
+} from "./titles.ts"
 
 const SPARQL_URL = "https://query.wikidata.org/sparql"
 const WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
@@ -138,7 +144,7 @@ export async function queryWikidata(
   const matches = new Map<string, WikiMatch>()
 
   for (const row of results.bindings) {
-    matches.set(row.sal.value.replace(/^SAL/u, ""), {
+    matches.set(stripSalPrefix(row.sal.value), {
       title: row.article ? titleFromUrl(row.article.value) : null,
       image: row.image ? fileFromUrl(row.image.value) : null,
     })
@@ -199,9 +205,6 @@ export async function findByTitle(
 
   return null
 }
-
-// The API takes at most 50 titles per request.
-const TITLES_PER_REQUEST = 50
 
 const pageImages = object({
   query: optional(

@@ -80,7 +80,6 @@ interface UploadOptions extends CacheOptions {
 interface UploadResult {
   photos: Map<string, SuburbPhoto>
   uploaded: number
-  failed: string[]
   pruned: number
 }
 
@@ -92,7 +91,6 @@ export async function uploadPhotos(
 ): Promise<UploadResult> {
   const existing = await listBlobs()
   const photos = new Map<string, SuburbPhoto>()
-  const failed: string[] = []
   let uploaded = 0
 
   for (const [id, source] of sources) {
@@ -122,7 +120,6 @@ export async function uploadPhotos(
       })
     } catch (error) {
       console.warn(`Photo failed for ${id}: ${String(error)}`)
-      failed.push(id)
     }
   }
 
@@ -139,7 +136,6 @@ export async function uploadPhotos(
   return {
     photos,
     uploaded,
-    failed,
     pruned: prune ? unreferenced.length : 0,
   }
 }

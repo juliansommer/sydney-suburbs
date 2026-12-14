@@ -31,15 +31,10 @@ const populationFormat = new Intl.NumberFormat("en-AU")
 // Nothing is fetched until a suburb is selected; the map page prefetches.
 // Reading it suspends until the file loads.
 export function useSuburbFacts(
-  suburbId: Accessor<string | undefined>,
+  suburbId: Accessor<string>,
 ): Accessor<SuburbFacts | undefined> {
   return createMemo(async (): Promise<SuburbFacts | undefined> => {
     const id = suburbId()
-
-    if (id === undefined) {
-      return undefined
-    }
-
     const facts = await getSuburbFacts()
 
     return facts[id]

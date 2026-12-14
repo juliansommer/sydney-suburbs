@@ -1,7 +1,6 @@
 import {
   boolean,
   check,
-  type InferOutput,
   isoDate,
   maxLength,
   nullable,
@@ -50,5 +49,3 @@ export const suburbPatchSchema = pipe(
   }),
   check((patch) => Object.keys(patch).length > 0, "nothing to update"),
 )
-
-export type SuburbPatch = InferOutput<typeof suburbPatchSchema>

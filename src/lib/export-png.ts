@@ -5,10 +5,10 @@ import {
   type ProjectedSuburb,
   projectLayers,
 } from "@/components/map/project"
-import type { Bounds } from "@/lib/zoom"
+import { type Bounds, unionBounds } from "@/lib/zoom"
 import type { SuburbMapData } from "@/types/suburb"
 
-import { CHAR_WIDTH, labelFits, labelVisible, placeLabels } from "./labels"
+import { labelFits, labelVisible, placeLabels, textWidth } from "./labels"
 import { regionLayers } from "./region-layers"
 import type { RegionMap } from "./regions"
 
@@ -78,23 +78,6 @@ function mixHex(color: string, base: string, amount: number): string {
   return `#${mixed.join("")}`
 }
 
-function union(boxes: Bounds[]): Bounds | undefined {
-  if (boxes.length === 0) {
-    return undefined
-  }
-
-  return [
-    [
-      Math.min(...boxes.map((b) => b[0][0])),
-      Math.min(...boxes.map((b) => b[0][1])),
-    ],
-    [
-      Math.max(...boxes.map((b) => b[1][0])),
-      Math.max(...boxes.map((b) => b[1][1])),
-    ],
-  ]
-}
-
 function pad([[x0, y0], [x1, y1]]: Bounds): Bounds {
   const px = (x1 - x0) * FRAME_PADDING
   const py = (y1 - y0) * FRAME_PADDING
@@ -116,12 +99,19 @@ function frameOf(
     inRegion.has(s.id) ? [s.bounds] : [],
   )
 
-  const all = union(suburbs.map((s) => s.bounds)) ?? [
-    [0, 0],
-    [BASE_SIZE, BASE_SIZE],
-  ]
+  const all: Bounds =
+    suburbs.length > 0
+      ? unionBounds(suburbs.map((s) => s.bounds))
+      : [
+          [0, 0],
+          [BASE_SIZE, BASE_SIZE],
+        ]
 
-  return pad(framing === "regions" ? (union(regionBoxes) ?? all) : all)
+  return pad(
+    framing === "regions" && regionBoxes.length > 0
+      ? unionBounds(regionBoxes)
+      : all,
+  )
 }
 
 function svgText(
@@ -132,10 +122,6 @@ function svgText(
   attrs = "",
 ): string {
   return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" ${attrs}>${escape(content)}</text>`
-}
-
-function textWidth(text: string, size: number): number {
-  return text.length * CHAR_WIDTH * size
 }
 
 interface ExportSvg {

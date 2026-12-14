@@ -51,48 +51,37 @@ import type { SuburbMapData, SuburbProperties } from "@/types/suburb"
 
 // The panel stays hidden until a suburb is picked, so it loads in its own
 // chunk once the map renders.
-const SuburbPanel = lazy(async () => {
-  const { SuburbPanel: component } = await import("@/components/suburb-panel")
-
-  return { default: component }
-})
+const SuburbPanel = lazy(
+  async () => await import("@/components/suburb-panel"),
+  { export: "SuburbPanel" },
+)
 
 // The search box's combobox and the signed-in progress popover are most of
 // the map chunk, so they load after it rather than delaying the first draw.
-const SuburbSearch = lazy(async () => {
-  const { SuburbSearch: component } =
-    await import("@/components/map/suburb-search")
+const SuburbSearch = lazy(
+  async () => await import("@/components/map/suburb-search"),
+  { export: "SuburbSearch" },
+)
 
-  return { default: component }
-})
-
-const CouncilProgressButton = lazy(async () => {
-  const { CouncilProgressButton: component } =
-    await import("@/components/council-progress")
-
-  return { default: component }
-})
+const CouncilProgressButton = lazy(
+  async () => await import("@/components/council-progress"),
+  { export: "CouncilProgressButton" },
+)
 
 // The flags and club logos load with their mode rather than with the map.
-const BirthplaceLegend = lazy(async () => {
-  const { BirthplaceLegend: component } =
-    await import("@/components/birthplace-legend")
+const BirthplaceLegend = lazy(
+  async () => await import("@/components/birthplace-legend"),
+  { export: "BirthplaceLegend" },
+)
 
-  return { default: component }
+const NrlLegend = lazy(async () => await import("@/components/nrl-legend"), {
+  export: "NrlLegend",
 })
 
-const NrlLegend = lazy(async () => {
-  const { NrlLegend: component } = await import("@/components/nrl-legend")
-
-  return { default: component }
-})
-
-const RegionsPanel = lazy(async () => {
-  const { RegionsPanel: component } =
-    await import("@/components/regions/regions-panel")
-
-  return { default: component }
-})
+const RegionsPanel = lazy(
+  async () => await import("@/components/regions/regions-panel"),
+  { export: "RegionsPanel" },
+)
 
 const MAP_MODES = ["visited", "heatmap", "birthplace", "nrl", "custom"] as const
 

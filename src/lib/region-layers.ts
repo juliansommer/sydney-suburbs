@@ -98,16 +98,16 @@ function labelFor(geometry: MultiPolygon): RegionArea["label"] {
 // The suburbs merged into one area, so the borders between them drop out.
 function areaOf(
   topology: MapTopology,
-  ids: Iterable<string>,
+  ids: readonly string[],
 ): RegionArea | undefined {
   const byId = suburbGeometries(topology)
-  const geometries = [...ids].flatMap((id) => byId.get(id) ?? [])
+  const geometries = ids.flatMap((id) => byId.get(id) ?? [])
 
   if (geometries.length === 0) {
     return undefined
   }
 
-  const key = [...ids].toSorted().join(",")
+  const key = ids.toSorted().join(",")
   const cached = areaCache.get(key)
 
   if (cached) {

@@ -25,11 +25,10 @@ const DESKTOP = "(min-width: 768px)"
 
 // The drawer is most of the panel's weight, so only phones download it, as
 // soon as the panel loads rather than when it first opens.
-const SuburbSheet = lazy(async () => {
-  const { SuburbSheet: component } = await import("@/components/suburb-sheet")
-
-  return { default: component }
-})
+const SuburbSheet = lazy(
+  async () => await import("@/components/suburb-sheet"),
+  { export: "SuburbSheet" },
+)
 
 if (!window.matchMedia(DESKTOP).matches) {
   void preload(SuburbSheet.preload)

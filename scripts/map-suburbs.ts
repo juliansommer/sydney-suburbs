@@ -6,7 +6,7 @@ import { array, object, parse, string } from "valibot"
 
 import { root } from "./download.ts"
 
-const topoPath = `${root}public/sydney-suburbs.topo.json`
+export const topoPath = `${root}public/sydney-suburbs.topo.json`
 
 const topoSuburbs = object({
   objects: object({

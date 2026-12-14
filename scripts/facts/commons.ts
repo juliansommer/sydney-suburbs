@@ -3,12 +3,14 @@
 import { array, object, optional, string, type InferOutput } from "valibot"
 
 import { type CacheOptions, fetchJson } from "../download.ts"
-import { chunk, resolveTitles, titleMappings } from "./titles.ts"
+import {
+  chunk,
+  resolveTitles,
+  titleMappings,
+  TITLES_PER_REQUEST,
+} from "./titles.ts"
 
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-
-// The API takes at most 50 titles per request.
-const TITLES_PER_REQUEST = 50
 
 // Downloaded at this width, then resized for the app.
 const SOURCE_WIDTH = 1600
