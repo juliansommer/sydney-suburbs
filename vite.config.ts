@@ -8,11 +8,60 @@ import tailwindcss from "@tailwindcss/vite"
 import { cn as cnTables } from "cn/vite"
 import { routePathFromFile } from "filesystem-routing"
 import { fileRoutes } from "filesystem-routing/vite"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 
 // The dev API reads process.env like the deployed function does.
 if (existsSync(".env")) {
   process.loadEnvFile()
+}
+
+// The map is the page nearly everyone lands on, so its route chunk and the
+// chunks it imports download alongside the entry instead of after it runs.
+function preloadMapRoute(): Plugin {
+  return {
+    name: "preload-map-route",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, { bundle }) {
+        const chunks = new Map(
+          Object.values(bundle ?? {}).flatMap((c) =>
+            c.type === "chunk" ? [[c.fileName, c]] : [],
+          ),
+        )
+
+        const route = [...chunks.values()].find(
+          (c) =>
+            c.isDynamicEntry &&
+            c.moduleIds.some((id) => id.includes("/src/routes/index.tsx")),
+        )
+
+        const files = new Set<string>()
+
+        const add = (fileName: string) => {
+          const chunk = chunks.get(fileName)
+
+          if (chunk && !chunk.isEntry && !files.has(fileName)) {
+            files.add(fileName)
+
+            for (const dep of chunk.imports) {
+              add(dep)
+            }
+          }
+        }
+
+        if (route) {
+          add(route.fileName)
+        }
+
+        return [...files].map((file) => ({
+          tag: "link",
+          attrs: { rel: "modulepreload", crossorigin: true, href: `/${file}` },
+          injectTo: "head",
+        }))
+      },
+    },
+  }
 }
 
 export default defineConfig(({ mode }) => ({
@@ -27,6 +76,7 @@ export default defineConfig(({ mode }) => ({
     }),
     solid(),
     tailwindcss(),
+    preloadMapRoute(),
     // Compiles merge tables for only the classes we use, into src/lib.
     cnTables({ content: ["src/**/*.{ts,tsx}"], out: "src/lib/cn-tables.ts" }),
     // Serves the Hono app for /api in dev; everything else falls through to
