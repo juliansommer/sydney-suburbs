@@ -68,6 +68,13 @@ export default defineConfig({
       },
     },
     {
+      // The anti-slop spacing rule crashes on `declare module` blocks.
+      files: ["**/*.d.ts"],
+      rules: {
+        "anti-slop/require-readable-spacing": "off",
+      },
+    },
+    {
       files: ["scripts/**/*.ts"],
       rules: {
         "eslint/no-console": "off",
